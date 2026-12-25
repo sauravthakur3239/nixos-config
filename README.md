@@ -115,6 +115,9 @@ nixos-config/
 Double-check partition numbers with `lsblk -f`, then delete **only** `p5`, `p6`, and `p7`, and create one new Linux partition (`p5`, ~346.8 GB) filling the freed space:
 
 ```bash
+# If using the NixOS Minimal ISO, install gdisk & git temporarily first:
+nix-shell -p git gptfdisk
+
 lsblk -f
 sudo gdisk /dev/nvme0n1
 # Inside gdisk:
@@ -146,15 +149,18 @@ sudo mount /dev/nvme0n1p1 /mnt/boot/efi
 ```
 
 ### 4. Generate `hardware-configuration.nix` & Install
-Connect to Wi-Fi (`nmtui` or `wpa_cli`), copy your backed-up `nixos-config` to `/mnt/home/gorilla/nixos-config` (or clone from GitHub), and run:
+Connect to Wi-Fi (`nmtui` or `wpa_cli`), clone your repo from GitHub (or copy your backed-up `nixos-config` from `WorkspaceVault/Backups/nixos-config`), and run:
 
 ```bash
+sudo mkdir -p /mnt/home/gorilla
+sudo git clone https://github.com/sauravthakur3239/nixos-config.git /mnt/home/gorilla/nixos-config
 sudo nixos-generate-config --root /mnt
 
 # Replace the placeholder with your real generated UUIDs/subvolumes:
 sudo cp /mnt/etc/nixos/hardware-configuration.nix /mnt/home/gorilla/nixos-config/hosts/tuf-a16/hardware-configuration.nix
 
 cd /mnt/home/gorilla/nixos-config
+sudo git config --global --add safe.directory /mnt/home/gorilla/nixos-config
 sudo git add hosts/tuf-a16/hardware-configuration.nix
 
 # Install NixOS from the flake (this also generates flake.lock):

@@ -105,7 +105,7 @@ let
         printf "  Power Prof : %s\n" "$(powerprofilesctl get 2>/dev/null || echo unknown)"
       fi
       if command -v tuf-control >/dev/null 2>&1; then
-        IFS=$'\t' read -r tuf_bat _tuf_prof _tuf_od tuf_gpu tuf_dgpu < <(tuf-control status 2>/dev/null || true)
+        IFS=$'\t' read -r tuf_bat _tuf_prof _tuf_od tuf_gpu tuf_dgpu < <(tuf-control status 2>/dev/null || true) || true
         printf "  Battery Cap: %s%%\n" "''${tuf_bat:-unknown}"
         printf "  GPU Mode   : %s (RTX 4050: %s)\n" "''${tuf_gpu:-unknown}" "''${tuf_dgpu:-unknown}"
       fi
