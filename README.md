@@ -111,6 +111,16 @@ nixos-config/
 3. **Disable Secure Boot** in ASUS BIOS (`F2` at power-on → `Security` → `Secure Boot` → `Disabled`, save & exit).
 4. **Flash the latest NixOS Minimal or Graphical ISO (`x86_64`)** onto a USB stick and boot from it.
 
+### Quick Automated Install (`install.sh`)
+
+Once booted into the NixOS live USB and connected to Wi-Fi, you can run the interactive, resumable installer script instead of typing Steps 2–4 manually. It keeps Windows (`p1`–`p4`) completely untouched, replaces only `p5`–`p7` with Btrfs `@`/`@home`/`@nix`, verifies `EFI/Microsoft`, clones this repo, runs `nixos-install`, and sets your `gorilla` password:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/sauravthakur3239/nixos-config/main/install.sh -o /tmp/install.sh && sudo bash /tmp/install.sh
+```
+
+*(The manual steps below are kept for reference.)*
+
 ### 2. Partition Only the Old Linux Space (`nvme0n1p5`–`p7`)
 Double-check partition numbers with `lsblk -f`, then delete **only** `p5`, `p6`, and `p7`, and create one new Linux partition (`p5`, ~346.8 GB) filling the freed space:
 
