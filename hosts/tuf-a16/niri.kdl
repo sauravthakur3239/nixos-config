@@ -1,0 +1,16 @@
+// Per-host Niri configuration for ASUS TUF Gaming A16 (FA607NUG)
+// Included by ~/.config/niri/config.kdl via `include optional=true "host.kdl"`
+//
+// Display: AUO B160UAN08.1 (1920x1200@144.004, VRR capable)
+// Multi-monitor & Clamshell Mode:
+//   - Closing the lid while docked blanks eDP-1 natively in Niri and stays awake via
+//     logind (`HandleLidSwitchDocked = "ignore"`).
+//   - Run `ujust displays` to inspect external monitors, and add optional custom
+//     positioning/scale in `~/.config/niri/local.kdl` (live-reloaded).
+
+output "eDP-1" {
+    mode "1920x1200@144.004"
+    scale 1
+    transform "normal"
+    variable-refresh-rate on-demand=true
+}

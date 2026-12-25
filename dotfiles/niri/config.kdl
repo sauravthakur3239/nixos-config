@@ -1,0 +1,317 @@
+// Shared Niri configuration (Noctalia v5 + COSMIC apps).
+// Per-host outputs/tweaks live in ~/.config/niri/host.kdl (managed by NixOS).
+// Live palette colors are synced by Noctalia into ~/.config/niri/noctalia.kdl.
+// Personal live-reloading overrides can be placed in ~/.config/niri/local.kdl.
+// Note: Noctalia starts via systemd user unit (noctalia.service).
+// Note: xwayland-satellite launches on demand when an X11 app (e.g. Steam) starts.
+
+include optional=true "host.kdl"
+
+input {
+    // Let systemd-logind handle power key according to my.hardware.powerKey instead of Niri suspending.
+    disable-power-key-handling
+
+    keyboard {
+        xkb {
+            // Inherits system layout from localectl / NixOS console settings
+        }
+    }
+
+    touchpad {
+        tap
+        dwt
+        natural-scroll
+        click-method "clickfinger"
+    }
+
+    mouse {
+    }
+}
+
+layout {
+    gaps 8
+    center-focused-column "on-overflow"
+    always-center-single-column
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 0.85
+        proportion 1.0
+    }
+
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        width 2
+        active-color "#8ab4f8"
+        inactive-color "#24242b"
+        urgent-color "#f87171"
+    }
+
+    border {
+        off
+    }
+
+    tab-indicator {
+        width 4
+        gap 6
+        corner-radius 4
+        place-within-column
+        position "left"
+        active-color "#8ab4f8"
+        inactive-color "#2a2a33"
+        urgent-color "#f87171"
+    }
+
+    shadow {
+        on
+        softness 28
+        spread 3
+        offset x=0 y=6
+        color "#00000070"
+    }
+}
+
+// Live-synced colors from Noctalia v5 (overrides static fallback ring/tab colors above)
+include optional=true "noctalia.kdl"
+
+prefer-no-csd
+
+overview {
+    backdrop-color "#0b0b0e"
+}
+
+hotkey-overlay {
+    skip-at-startup
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot-%Y-%m-%d_%H-%M-%S.png"
+
+// Noctalia v5 backdrop & overview integration
+layer-rule {
+    match namespace="^noctalia-backdrop"
+    place-within-backdrop true
+}
+
+// Clean rounded corners on all windows
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
+
+// Wide default workspace width for browsers, IDEs, and gaming launchers
+window-rule {
+    match app-id=r#"^(antigravity-app|dev\.zed\.Zed|firefox|google-chrome|steam)$"#
+    default-column-width { proportion 0.8; }
+}
+
+// Comfortable default width for image viewer
+window-rule {
+    match app-id=r#"^imv$"#
+    default-column-width { proportion 0.65; }
+}
+
+// Float Picture-in-Picture & compact companion utility windows
+window-rule {
+    match app-id=r#"^(firefox|google-chrome)$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^(com\.system76\.CosmicFilesDialog|com\.github\.tchx84\.Flatseal|org\.localsend\.localsend_app|localsend_app|ca\.andyholmes\.Valent|scrcpy|io\.github\.seadve\.Kooha)$"#
+    open-floating true
+}
+
+// Engage on-demand adaptive VRR automatically for media players and games
+window-rule {
+    match app-id=r#"^(mpv|gamescope|steam_app_.*)$"#
+    variable-refresh-rate true
+}
+
+// Recommended by Noctalia v5 so notifications & launcher reliably activate windows
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
+
+binds {
+    // --- Help, Overview & Window Switcher ---
+    Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+O repeat=false { toggle-overview; }
+    // MRU Visual Window Switcher (Noctalia Carousel)
+    Mod+Tab repeat=false hotkey-overlay-title="Window Switcher (Noctalia)" { spawn "noctalia" "msg" "window-switcher"; }
+    Alt+Tab repeat=false hotkey-overlay-title="Window Switcher (Noctalia)" { spawn "noctalia" "msg" "window-switcher"; }
+    Mod+Shift+Tab repeat=false hotkey-overlay-title="Window Switcher Reverse" { spawn "noctalia" "msg" "window-switcher" "all" "reverse"; }
+    Alt+Shift+Tab repeat=false hotkey-overlay-title="Window Switcher Reverse" { spawn "noctalia" "msg" "window-switcher" "all" "reverse"; }
+
+    // --- Core Apps & Noctalia v5 Panels ---
+    Mod+Space hotkey-overlay-title="App Launcher (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Mod+D hotkey-overlay-title="App Launcher (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Mod+Return hotkey-overlay-title="Open Terminal (COSMIC Term)" { spawn "cosmic-term"; }
+    Mod+T hotkey-overlay-title="Open Terminal (COSMIC Term)" { spawn "cosmic-term"; }
+    Mod+E hotkey-overlay-title="Open Files (COSMIC Files)" { spawn "cosmic-files"; }
+    Mod+B hotkey-overlay-title="Open Browser (Firefox)" { spawn "firefox"; }
+    Mod+G hotkey-overlay-title="Open Browser (Google Chrome)" { spawn "google-chrome-stable"; }
+    Mod+Z hotkey-overlay-title="Open Zed Editor" { spawn "zeditor"; }
+    Mod+A hotkey-overlay-title="Open Antigravity" { spawn "antigravity"; }
+    Mod+S hotkey-overlay-title="Control Center (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
+    Mod+V hotkey-overlay-title="Clipboard History (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
+    Mod+N hotkey-overlay-title="Notifications (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "notifications"; }
+    Mod+Shift+Comma hotkey-overlay-title="Noctalia Settings" { spawn "noctalia" "msg" "settings-toggle"; }
+    Mod+Shift+L hotkey-overlay-title="Lock Screen (Noctalia)" { spawn "noctalia" "msg" "session" "lock"; }
+
+    // --- Quick Utilities ---
+    Mod+Shift+M hotkey-overlay-title="System Controls Panel (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "system/controls:panel" "system"; }
+    Mod+Shift+K hotkey-overlay-title="Connect & Sync Panel (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "system/controls:panel" "connect"; }
+    Mod+Shift+B hotkey-overlay-title="Toggle Top Bar Visibility" { spawn "noctalia" "msg" "bar-toggle"; }
+    Mod+Shift+C hotkey-overlay-title="Color Picker (Noctalia)" { spawn "noctalia" "msg" "color-pick"; }
+    Mod+Shift+A hotkey-overlay-title="Annotate Screen (Noctalia)" { spawn "noctalia" "msg" "annotate"; }
+    Mod+Shift+Period hotkey-overlay-title="Emoji Picker (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "launcher" "/emo"; }
+    Mod+Shift+I hotkey-overlay-title="Toggle Caffeine / Keep Awake" { spawn "noctalia" "msg" "caffeine-toggle"; }
+    Mod+Shift+D hotkey-overlay-title="Toggle Do Not Disturb" { spawn "noctalia" "msg" "notification-dnd-toggle"; }
+    Mod+Shift+P hotkey-overlay-title="Cycle Power Profile" { spawn "noctalia" "msg" "power-cycle"; }
+
+    // --- Screenshots & Screen Recording ---
+    Mod+Shift+3 hotkey-overlay-title="Screenshot Fullscreen" { spawn "noctalia" "msg" "screenshot-fullscreen"; }
+    Mod+Shift+4 hotkey-overlay-title="Screenshot Region" { spawn "noctalia" "msg" "screenshot-region"; }
+    Mod+Shift+5 hotkey-overlay-title="Screenshot Annotate" { spawn "noctalia" "msg" "screenshot-annotate"; }
+    Mod+Shift+6 hotkey-overlay-title="Screen Recorder (Kooha)" { spawn "kooha"; }
+    Mod+Shift+S hotkey-overlay-title="Screenshot Region" { spawn "noctalia" "msg" "screenshot-region"; }
+    Print hotkey-overlay-title="Screenshot Region" { spawn "noctalia" "msg" "screenshot-region"; }
+    Ctrl+Print hotkey-overlay-title="Screenshot Fullscreen" { spawn "noctalia" "msg" "screenshot-fullscreen"; }
+    Alt+Print hotkey-overlay-title="Screenshot Window" { spawn "noctalia" "msg" "screenshot-window"; }
+
+    // --- Hardware, Audio & Media Keys ---
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "noctalia" "msg" "volume-down"; }
+    XF86AudioMute allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "noctalia" "msg" "mic-mute"; }
+    XF86AudioPlay allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+    XF86AudioNext allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
+    XF86AudioPrev allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
+    XF86KbdBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "keyboard-backlight-up"; }
+    XF86KbdBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "keyboard-backlight-down"; }
+
+    // --- Window & Column Management ---
+    Mod+Q repeat=false { close-window; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+Right { focus-column-right; }
+    Mod+H     { focus-column-left; }
+    Mod+J     { focus-window-down; }
+    Mod+K     { focus-window-up; }
+    Mod+L     { focus-column-right; }
+
+    Mod+Ctrl+Left  { move-column-left; }
+    Mod+Ctrl+Down  { move-window-down; }
+    Mod+Ctrl+Up    { move-window-up; }
+    Mod+Ctrl+Right { move-column-right; }
+    Mod+Ctrl+H     { move-column-left; }
+    Mod+Ctrl+J     { move-window-down; }
+    Mod+Ctrl+K     { move-window-up; }
+    Mod+Ctrl+L     { move-column-right; }
+
+    Mod+Home { focus-column-first; }
+    Mod+End  { focus-column-last; }
+    Mod+Ctrl+Home { move-column-to-first; }
+    Mod+Ctrl+End  { move-column-to-last; }
+
+    // --- Multi-Monitor Focus & Window / Workspace Movement ---
+    Mod+Alt+Left  { focus-monitor-left; }
+    Mod+Alt+Down  { focus-monitor-down; }
+    Mod+Alt+Up    { focus-monitor-up; }
+    Mod+Alt+Right { focus-monitor-right; }
+    Mod+Alt+H     { focus-monitor-left; }
+    Mod+Alt+J     { focus-monitor-down; }
+    Mod+Alt+K     { focus-monitor-up; }
+    Mod+Alt+L     { focus-monitor-right; }
+
+    Mod+Alt+Ctrl+Left  { move-column-to-monitor-left; }
+    Mod+Alt+Ctrl+Down  { move-column-to-monitor-down; }
+    Mod+Alt+Ctrl+Up    { move-column-to-monitor-up; }
+    Mod+Alt+Ctrl+Right { move-column-to-monitor-right; }
+    Mod+Alt+Ctrl+H     { move-column-to-monitor-left; }
+    Mod+Alt+Ctrl+J     { move-column-to-monitor-down; }
+    Mod+Alt+Ctrl+K     { move-column-to-monitor-up; }
+    Mod+Alt+Ctrl+L     { move-column-to-monitor-right; }
+
+    Mod+Alt+Shift+Left  { move-workspace-to-monitor-left; }
+    Mod+Alt+Shift+Down  { move-workspace-to-monitor-down; }
+    Mod+Alt+Shift+Up    { move-workspace-to-monitor-up; }
+    Mod+Alt+Shift+Right { move-workspace-to-monitor-right; }
+
+    // --- Workspaces ---
+    Mod+Page_Down      { focus-workspace-down; }
+    Mod+Page_Up        { focus-workspace-up; }
+    Mod+U              { focus-workspace-down; }
+    Mod+I              { focus-workspace-up; }
+    Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
+    Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
+    Mod+Ctrl+U         { move-column-to-workspace-down; }
+    Mod+Ctrl+I         { move-column-to-workspace-up; }
+    Mod+Shift+Page_Down { move-workspace-down; }
+    Mod+Shift+Page_Up   { move-workspace-up; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+Ctrl+1 { move-column-to-workspace 1; }
+    Mod+Ctrl+2 { move-column-to-workspace 2; }
+    Mod+Ctrl+3 { move-column-to-workspace 3; }
+    Mod+Ctrl+4 { move-column-to-workspace 4; }
+    Mod+Ctrl+5 { move-column-to-workspace 5; }
+    Mod+Ctrl+6 { move-column-to-workspace 6; }
+    Mod+Ctrl+7 { move-column-to-workspace 7; }
+    Mod+Ctrl+8 { move-column-to-workspace 8; }
+    Mod+Ctrl+9 { move-column-to-workspace 9; }
+
+    // --- Scroll Wheel Bindings ---
+    Mod+WheelScrollDown      cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { move-column-to-workspace-down; }
+    Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
+    Mod+WheelScrollRight      { focus-column-right; }
+    Mod+WheelScrollLeft       { focus-column-left; }
+    Mod+Ctrl+WheelScrollRight { move-column-right; }
+    Mod+Ctrl+WheelScrollLeft  { move-column-left; }
+
+    // --- Sizing, Stacking, Floating & Fullscreen ---
+    Mod+BracketLeft  { consume-or-expel-window-left; }
+    Mod+BracketRight { consume-or-expel-window-right; }
+    Mod+Comma        { consume-window-into-column; }
+    Mod+Period       { expel-window-from-column; }
+
+    Mod+R       { switch-preset-column-width; }
+    Mod+Shift+R { switch-preset-window-height; }
+    Mod+Ctrl+R  { reset-window-height; }
+    Mod+F       { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+C       { center-column; }
+    Mod+W       { toggle-column-tabbed-display; }
+    Mod+Shift+Space { toggle-window-floating; }
+    Mod+Ctrl+Space  { switch-focus-between-floating-and-tiling; }
+
+    Mod+Minus       { set-column-width "-10%"; }
+    Mod+Equal       { set-column-width "+10%"; }
+    Mod+Shift+Minus { set-window-height "-10%"; }
+    Mod+Shift+Equal { set-window-height "+10%"; }
+
+    // --- Session & Display Power ---
+    Mod+Shift+E hotkey-overlay-title="Session Menu (Noctalia)" { spawn "noctalia" "msg" "panel-toggle" "session"; }
+    Mod+Ctrl+Shift+E { quit; }
+    Mod+Ctrl+Shift+P { power-off-monitors; }
+}
+
+// Optional user-local overrides (untracked; live-reloaded by Niri without rebuilds)
+include optional=true "local.kdl"

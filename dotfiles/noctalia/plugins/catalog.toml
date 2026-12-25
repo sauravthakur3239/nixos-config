@@ -1,0 +1,14 @@
+# Local NixOS-managed Noctalia v5 plugin source catalog.
+
+[[plugin]]
+id = "system/controls"
+name = "System & Connect"
+version = "1.1.0"
+updated_at = 1798114800
+added_at = 1798114800
+author = "system"
+license = "MIT"
+icon = "adjustments-horizontal"
+description = "Native Obsidian hub for ASUS TUF controls, Display Refresh Rate, Bar/Dock, Lid Close, Idle Sleep, and Cross-Device Connect & Sync."
+plugin_api = 43
+tags = ["system", "asus-tuf", "controls", "continuity"]
