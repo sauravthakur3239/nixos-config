@@ -17,6 +17,7 @@ ISO="/var/home/gorilla/Downloads/nixos-graphical.iso"
 PT_BACKUP="/var/home/gorilla/Downloads/sda-original-pt.sfdisk"
 EXPECTED_S1_START="2048"
 EXPECTED_S1_SIZE="195311616"
+SPLIT_S1_SIZE="184825856"
 EXPECTED_S2_START="195313664"
 EXPECTED_S2_SIZE="44939776"
 MAX_ISO_BYTES="$((5000 * 1024 * 1024))"
@@ -48,7 +49,9 @@ s2_size="$(cat /sys/block/sda/sda2/size)"
 s2_fstype="$(lsblk -dno FSTYPE /dev/sda2 | tr -d '[:space:]')"
 
 [ "$s1_start" = "$EXPECTED_S1_START" ] || die "sda1 start mismatch (${s1_start} != ${EXPECTED_S1_START}). Aborting."
-[ "$s1_size" = "$EXPECTED_S1_SIZE" ] || die "sda1 size mismatch (${s1_size} != ${EXPECTED_S1_SIZE}). Aborting."
+if [ "$s1_size" != "$EXPECTED_S1_SIZE" ] && [ "$s1_size" != "$SPLIT_S1_SIZE" ]; then
+  die "sda1 size mismatch (${s1_size}; expected ${EXPECTED_S1_SIZE} or ${SPLIT_S1_SIZE}). Aborting."
+fi
 [ "$s2_start" = "$EXPECTED_S2_START" ] || die "sda2 start mismatch (${s2_start} != ${EXPECTED_S2_START}). Aborting."
 [ "$s2_size" = "$EXPECTED_S2_SIZE" ] || die "sda2 size mismatch (${s2_size} != ${EXPECTED_S2_SIZE}). Aborting."
 [ "$s2_fstype" = "crypto_LUKS" ] || die "sda2 fstype mismatch ('${s2_fstype}' != crypto_LUKS). Aborting."
@@ -69,9 +72,11 @@ EOF
 read -r -p "Type YES (all caps) to proceed: " confirm
 [ "$confirm" = "YES" ] || { echo "Aborted. No changes were made."; exit 0; }
 
-# Save original partition table backup
-say "Saving original partition table backup to ${PT_BACKUP}"
-sfdisk -d "$DISK" > "$PT_BACKUP"
+# Save original partition table backup (only when still unsplit so retries never clobber it)
+if [ "$s1_size" = "$EXPECTED_S1_SIZE" ]; then
+  say "Saving original partition table backup to ${PT_BACKUP}"
+  sfdisk -d "$DISK" > "$PT_BACKUP"
+fi
 
 # Cleanly unmount sda1 and close WorkspaceVault mapper (if open) so the kernel
 # can re-read the updated MBR table cleanly without leaving sda2 busy.
@@ -125,7 +130,7 @@ for p in /dev/sda1 /dev/sda2 /dev/sda3 /dev/sda4; do
 done
 
 say "Formatting /dev/sda1 as exFAT (LABEL=SanDiskPub)"
-mkfs.exfat -L SanDiskPub /dev/sda1
+mkfs.exfat -F -L SanDiskPub /dev/sda1
 
 say "Writing NixOS Graphical ISO to /dev/sda3 (this takes ~1-2 min)"
 dd if="$ISO" of=/dev/sda3 bs=4M status=progress conv=fsync
@@ -152,9 +157,21 @@ udevadm settle || true
 sleep 1
 lsblk -o NAME,SIZE,FSTYPE,LABEL,MOUNTPOINT "$DISK"
 
-new_s2_fstype="$(lsblk -dno FSTYPE /dev/sda2 | tr -d '[:space:]')"
-new_s3_fstype="$(lsblk -dno FSTYPE /dev/sda3 | tr -d '[:space:]')"
-new_s4_fstype="$(lsblk -dno FSTYPE /dev/sda4 | tr -d '[:space:]')"
+probe_fstype() {
+  local dev="$1"
+  local ft=""
+  if command -v blkid >/dev/null 2>&1; then
+    ft="$(blkid -o value -s TYPE "$dev" 2>/dev/null | tr -d '[:space:]' || true)"
+  fi
+  if [ -z "$ft" ]; then
+    ft="$(lsblk -dno FSTYPE "$dev" 2>/dev/null | tr -d '[:space:]' || true)"
+  fi
+  printf '%s' "$ft"
+}
+
+new_s2_fstype="$(probe_fstype /dev/sda2)"
+new_s3_fstype="$(probe_fstype /dev/sda3)"
+new_s4_fstype="$(probe_fstype /dev/sda4)"
 
 [ "$new_s2_fstype" = "crypto_LUKS" ] || die "sda2 fstype check failed: '${new_s2_fstype}'"
 [ "$new_s3_fstype" = "iso9660" ] || die "sda3 fstype check failed: '${new_s3_fstype}'"

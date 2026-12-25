@@ -59,6 +59,7 @@ fi
 say "Restoring exact original MBR partition table (sda2 untouched)"
 sfdisk --no-reread "$DISK" <<'EOF'
 label: dos
+label-id: 0x2019e8e4
 unit: sectors
 
 /dev/sda1 : start=        2048, size=   195311616, type=7
@@ -72,7 +73,7 @@ udevadm settle || true
 sleep 2
 
 say "Formatting /dev/sda1 as exFAT (LABEL=SanDiskPub)"
-mkfs.exfat -L SanDiskPub /dev/sda1
+mkfs.exfat -F -L SanDiskPub /dev/sda1
 sync
 
 say "Final verification"
